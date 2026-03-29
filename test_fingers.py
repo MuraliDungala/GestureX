@@ -1,0 +1,45 @@
+import cv2
+from utils.camera import Camera
+from core.hand_detector import HandDetector
+from utils.landmark_utils import LandmarkUtils
+
+def main():
+    cam = Camera()
+    detector = HandDetector()
+    utils = LandmarkUtils()
+
+    while True:
+        frame = cam.read_frame()
+        if frame is None:
+            break
+
+        frame, results = detector.detect_hands(frame, draw=False)
+
+        if results.multi_hand_landmarks:
+            h, w, _ = frame.shape
+            landmarks = []
+
+            for idx, lm in enumerate(results.multi_hand_landmarks[0].landmark):
+                cx, cy = int(lm.x * w), int(lm.y * h)
+                landmarks.append([idx, cx, cy])
+
+            fingers = utils.fingers_up(landmarks)
+            cv2.putText(
+                frame,
+                f"Fingers: {fingers}",
+                (20, 60),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                (255, 0, 255),
+                2
+            )
+
+        cv2.imshow("Finger State", frame)
+
+        if cv2.waitKey(1) & 0xFF == 27:
+            break
+
+    cam.release()
+
+if __name__ == "__main__":
+    main()
